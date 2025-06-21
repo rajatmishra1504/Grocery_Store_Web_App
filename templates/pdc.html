@@ -1,0 +1,213 @@
+"""
+methods: {
+    onFileChange(event) {
+        const file = event.target.files[0];
+        this.credentials.category_image = file;
+    },
+    async updateCategory() {
+        try {
+            
+            const id = this.id; // Fetch 'id' from localStorage or pass it as a prop
+            const category_id = this.$route.params.category_id; // Fetch 'category_id' from the route
+            console.log(category_id)
+
+            const formData = new FormData(); // Create a FormData object
+
+            // Append category details to FormData
+            formData.append('category_name', this.credentials.category_name);
+            formData.append('category_description', this.credentials.category_description);
+            formData.append('category_tags', this.credentials.category_tags);
+        
+            // Append the image file to FormData if selected
+            if (this.credentials.category_image) {
+                console.log("Ddddd",this.credentials.category_image)
+                formData.append('category_image', this.credentials.category_image);
+            }
+            console.log(formData)
+            const res = await fetch(`/api/update_categories/${id}/${category_id}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${this.token}`,
+            },
+            body: formData,
+            });
+            const data = await res.text();
+            console.log(res, "kkkkkkkkkkkkkk")
+            if (!res.ok) {  
+            console.error('ffffffffffServer error:', data); 
+            this.error = data.message           
+            return;
+            }
+            console.log("mhhhhhhhhhheeeeeoowwww")
+            
+            alert("Request Sent for admin approval")
+            console.log('uppo', data);
+            
+            this.$router.push({ path: '/'})
+            this.$router.go(0)
+            
+
+        } catch (error) {
+            
+            console.error('Network error:', error, "meowwww");
+
+            // Handle network error (show an alert, update UI, etc.)
+        }
+        },
+      
+    },
+    """
+
+
+
+
+
+
+
+
+
+
+
+    methods: {
+        async search() {
+            try {
+                const res = await fetch('/api/categories_by_role', {
+                    method: 'POST', // Use POST for sending search criteria
+                    headers: {
+                        'Authorization': `Bearer ${this.token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        categoryName: this.categoryNameSearch,
+                        categoryDescription: this.categoryDescriptionSearch,
+                        categoryTags: this.categoryTagsSearch,
+                    }),
+                });
+    
+                if (res.ok) {
+                    const data = await res.json().catch((e) => {});
+                    this.all_category_by_man = Object.values(data);
+                } else {
+                    const errorText = await res.text();
+                    console.log('Server error:', errorText);
+                    this.error = errorText;
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                this.error = 'Network error. Please try again.';
+            }
+        },
+    },
+    
+
+
+
+
+
+
+
+
+
+
+    async user_all_purchases_report() {
+        try {
+          this.isWaiting = true;
+      
+          // Assuming you have an API to check if the user has made any purchases
+          const purchaseHistory = await fetch(`/check_purchase_history/${this.id}`);
+          const hasPurchaseHistory = await purchaseHistory.json();
+          if (hasPurchaseHistory.ok){
+            const res = await fetch(`/user_all_purchases_report_csv/${this.id}`);
+            const data = await res.json();
+            
+            if (res.ok) {
+              const taskId = data['task_id'];
+              const intv = setInterval(async () => {
+                try {
+                  const csv_res = await fetch(`/get_csv/${taskId}`);
+                  const csv_data = await csv_res.json();
+      
+                  if (csv_res.ok) {
+                    if (csv_data.message === 'Task Pending') {
+                      this.isWaiting = true;
+                    } else if (csv_res.status === 200) {
+                      this.isWaiting = false;
+                      clearInterval(intv);
+                      window.location.href = `/get_csv/${taskId}`;
+                    } else {
+                      // Error occurred
+                      this.isWaiting = false;
+                      clearInterval(intv);
+                      alert(csv_data.message);
+                      this.$router.go(-2);
+                    }
+                  }
+                } catch (error) {
+                
+                  this.isWaiting = false;
+                  clearInterval(intv);
+                  alert('Make a purchase to get purczzzzzzzzhase history report');
+                  this.$router.go(-2);
+                }
+              }, 1000);
+            } else {
+              alert('Please make a purchase to generate the report')
+              this.$router.go(-2);
+            }
+          } 
+        } catch (error) {
+      
+          alert('An error occurred while checking purchase history.');
+          
+        }
+      },
+
+
+
+
+
+
+
+
+
+
+
+
+      
+@shared_task(ignore_result=False)
+def create_user_all_purchases_report_csv(id):
+    user = User.query.get(int(id))
+    purchases = user.purchases
+    print(len(purchases),"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+
+    p = []
+    for pur in purchases:
+        product = Product.query.get(pur.product_id)
+        category = Category.query.get(pur.category_id)
+
+        p.append([
+            product.p_name,
+            category.c_name,
+            pur.timestamp,
+            pur.quantity,
+            pur.total_amount,
+        ])
+    if len(p)>0:
+        csv_output = excel.make_response_from_query_sets(
+            p, ["Product_name", "Category", "Purchased date", "Quantity", "Bill amount"], "csv", filename="manager_wise_categories_details.csv"
+        )
+        filename = "All_purchases_report_details.csv"
+
+        reports_folder = os.path.join("static", "reports") 
+        if not os.path.exists(reports_folder):
+            os.makedirs(reports_folder)  
+
+        filepath = os.path.join(reports_folder, filename)  
+
+        with open(filepath, 'wb') as f:
+            f.write(csv_output.data)
+
+        return filepath  
+    else:
+        print("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+        return make_resonse(jsonify({"message": "You have not Purchased any products till now."}), 400)

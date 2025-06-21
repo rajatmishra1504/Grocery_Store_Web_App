@@ -1,0 +1,218 @@
+export default {
+    template: `      
+    <div>
+        <div v-if="error">{{ error }}</div>
+        
+        <div class="container" v-if="all_category_by_man.length > 0">
+
+            <div   v-for="category in all_category_by_man" :key="category.c_id">
+                <div v-if="category.category_image_url" >
+                    <img :src="category.category_image_url" class="category-image" alt="Category Image" />
+                    
+                </div>
+                <div class="details">
+                    <div><h2>{{ category.category_name }}</h2></div>
+                </div>  
+ 
+                <div class="details">
+                    <span><b><i> About : {{ category.category_description }}</i></b></span>    
+                </div>                
+                <div class="details">
+                    <span><b><i>Tags : {{ category.category_tags }}</i></b> </span>                    
+                </div>    
+                <div class="details">
+                <span>
+                    <b><i>Archived : {{ category.category_visibility ? 'No' : 'Yes' }}</i></b>
+                </span>
+                </div>
+                <div class="details">
+                    <span><b><i>Product_counts : {{ category.current_no_of_product }}</i></b></span>
+                    <span><b><i>Revenue : {{ category.current_revenue_generated }}</i></b></span>
+                    
+                </div> 
+
+                <div class="details">
+                    
+                    <span><b><i>Status  : {{ category.category_visibility ? 'on' : 'Off' }}</i></b></span>
+                    <span><b><i>Approved : {{ category.category_is_approved ? 'Yes' : 'No'}}</i></b></span>
+                </div> 
+
+                <div class="details">   
+                    <span><router-link  :to="'/Update_category/' + id + '/' + category.category_id"><button class="More_Details-button"><b><i> Update </i></b></button></router-link></span>
+                    <span  v-if = "role == 'manager'"><router-link  :to="'/Products_of_cat/' + id + '/' + category.category_name"><button class="More_Details-button"><b><i> More </i></b></button></router-link></span>
+                    <span><button class="More_Details-button" @click="removeCategory(id, category.category_id )"><b><i> Delete </i></b></button></span>
+                </div>
+
+            </div>
+        </div>
+        <div v-else style="text-align: center;">
+        <p class="error_msg"><h2><b>No categories to show.</b></h2></p>
+        <div class="imgcontainer" style="margin: auto;">
+          <img src="./static/gif/n.gif" width="1000vh" height="500vh" alt="Avatar" class="avatar">
+        </div>
+      </div>
+    </div>`,
+
+    data() {
+        return {
+        all_category_by_man: [],
+        token: localStorage.getItem('access_token'),
+        id: localStorage.getItem('id'),
+        error: null,
+        }
+    },
+    methods: {
+        async removeCategory(id, category_id) {
+          try {
+            console.log(category_id)
+            const res = await fetch(`/api/delete_category/${id}/${category_id}`, {
+              method: 'DELETE',
+              headers: {
+                'Authorization': `Bearer ${this.token}`,
+              },
+            });
+            const data = await res.text();
+            console.log(res, "kkkkkkkkkkkkkk")
+            if (!res.ok) {  
+              console.error('ffffffffffServer error:', data);              
+              return;
+            }
+            console.log("mhhhhhhhhhheeeeeoowwww")
+            
+            
+
+            console.log('Delete successful:', data);
+            this.$router.go(0)
+            
+  
+          } catch (error) {
+            
+            console.error('Network error:', error, "meowwww");
+  
+            // Handle network error (show an alert, update UI, etc.)
+          }
+        },
+
+
+      },
+    async mounted() {
+
+        
+        
+        try{      
+        const res = await fetch('/api/all_categories', {
+            headers: {
+                'Authorization': `Bearer ${this.token}`,
+            },
+        });
+
+        
+        if (res.ok) {
+
+            const data = await res.json().catch((e) => {});
+            console.log(data,"luckuu") 
+            this.all_category_by_man = Object.values(data);
+            this.all_category_by_man.sort((a, b) => b.category_id - a.category_id);
+        } else {
+            const errorText = await res.text(); // Capture the non-JSON error response
+            console.log('Server error:', errorText);
+            this.error =  errorText.message;
+        }
+        } 
+
+        catch (error) {
+            console.error('Network error:', error);
+            this.error = 'Network error. Please try again.';
+        }
+
+        const style = document.createElement('style');
+        
+        style.textContent = `
+        body{
+            background-image: linear-gradient(to right, rgba(647, 75, 171, 0.549), rgba(82, 195, 208, 0.5));
+        }
+        .container{
+            font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            
+            margin: 0px, 0px, 0px, 0px;
+            
+            padding: 0px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.1);
+          }
+
+        .container  .details {
+            font-style: italic;
+            
+            margin-top: 20px;
+            margin-left: 20px;
+            margin-right: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 400;
+            align-items: center; /* Align items vertically */
+
+            }
+            
+        .container .details .span {
+            margin-top: 20px;
+            margin-left: 20px;
+            margin-right: 20px;
+            justify-content: space-between;
+        }
+            
+        .container .More_Details-button {
+                border-radius: 80%;
+                margin : 20px;
+                text-align: center;
+                background-image: linear-gradient(to right, rgba(246, 1, 148, 0.723), rgba(5, 47, 106, 0.5));
+                color: black; 
+                flex: 1; /* Add flex: 1 to allow buttons to take up equal space */
+                margin: 0 15px; /* Adjust margin for spacing between buttons */
+                text-decoration: none; /* Remove underline from all <a> tags within .details */
+                box-sizing: border-box;
+                
+            
+        }
+
+        .container .category-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .container .category-info h2 {
+            margin-right: 10px;
+        }
+
+
+        .container .category-image {
+            
+            
+            display: flex;
+            justify-content: center; /* Center horizontally */
+            align-items: center; /* Center vertically */
+            width: 100%; /* Fill the whole width of the container */
+            height: 200px; /* Set a specific height */
+            border-radius: 5px; /* Add rounded corners if desired */
+            overflow: hidden;
+        }
+        .container .category-image img {
+            
+            width: 100%; /* Fill the container's width */
+            height: 100%; /* Fill the container's height */
+            object-fit: cover; /* Maintain aspect ratio */
+        }
+
+        .error_msg{
+            margin-top: 10vh;text-align: center;font-size: x-large;font-style:italic;font-family: cursive;
+        }
+
+
+      `;
+      document.head.appendChild(style);
+  
+    },
+}
