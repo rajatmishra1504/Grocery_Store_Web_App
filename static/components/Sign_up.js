@@ -79,8 +79,7 @@ data() {
 
     methods: {
         async register() {
-            
-
+             
                 const res = await fetch('/api/register', {
                     method: 'POST',
                     headers: {
@@ -90,8 +89,11 @@ data() {
 
                 })
 
-                const data = await res.json();
-                
+                const contentType = res.headers.get('content-type') || ''
+                const data = contentType.includes('application/json')
+                    ? await res.json()
+                    : { message: await res.text() }
+                 
                 if (res.ok) {
                     console.log(data)
                     alert(data.message)
