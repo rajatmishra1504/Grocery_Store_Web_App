@@ -340,11 +340,11 @@ class Api_categories(Resource):
                         db.session.commit()
                     return make_response(jsonify({"status": "Soft deleted the category"}), 204)
                 elif c.c_products:
-                
-                    if not (c.c_image_url == 'static/category_images/default_category.png'):
+                    image_path = None
+                    if c.c_image_url != 'static/category_images/default_category.png':
                         image_name = c.c_image_url.split('/')[-1]
                         image_path = os.path.join('static', 'category_images', image_name)
-                    if os.path.exists(image_path):
+                    if image_path and os.path.exists(image_path):
                         os.remove(image_path)
                     
                     db.session.delete(c)
@@ -407,9 +407,9 @@ class Api_allproducts_of_cat(Resource):
             
             
             c1 = Category.query.filter_by(c_name=c_name, c_soft_delete = False).first()
-            print(c1.c_id,"hellooo")
             if not c1:
                 return make_response(jsonify({'message' : "No such category at this store"}), 404)
+            print(c1.c_id,"hellooo")
             
             c_products = c1.products
             
@@ -562,6 +562,8 @@ class Api_products_of_cat_by_man(Resource):
 
 
             c = Category.query.filter_by(c_name=c_name, c_manager_id=id, c_soft_delete = False).first()
+            if not c:
+                return make_response(jsonify({"message": "Category not found"}), 404)
             c_id = c.c_id
             c_p = c.products
 
@@ -759,4 +761,3 @@ api.add_resource(Api_products_of_cat_by_man, "/products_by_cat_details/<int:id>/
 api.add_resource(User_registrationAPI, '/register')
 api.add_resource(User_loginAPI, '/login')
 #_____________________________________________________________________________________________________________________________________________________________________________________________
-

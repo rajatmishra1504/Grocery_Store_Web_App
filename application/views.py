@@ -210,7 +210,7 @@ def Approve_update_category(update_id, c_id):
     try: 
         temp_cat = CategoryUpdateRequest.query.filter(CategoryUpdateRequest.id == update_id, CategoryUpdateRequest.category_id == c_id).first()
         c = Category.query.get(c_id)
-        if not category:
+        if not temp_cat or not c:
             return make_response(jsonify({"message": "Category Not found"}), 404)
         c.c_name = temp_cat.updated_name
         c.c_description = temp_cat.updated_description
@@ -706,7 +706,7 @@ def searched_products():
         pro = []
         if p_name:
             pro = Product.query.filter(Product.p_name == p_name, Product.p_soft_delete == False).order_by(desc(Product.p_created_at)).all()
-        elif not(p_rate == -1):
+        elif p_rate is not None and p_rate != -1:
             pro = Product.query.filter(Product.rate <= float(p_rate),Product.p_soft_delete == False).order_by(desc(Product.p_created_at)).all()
         for p in pro:
             out_of_stock = False
@@ -735,7 +735,7 @@ def manager_searched_products(id):
         p1 = []
         if p_name:
             p1 = Product.query.filter(Product.p_name == p_name, Product.p_soft_delete == False).order_by(desc(Product.p_created_at)).all()
-        elif not(p_rate == -1):
+        elif p_rate is not None and p_rate != -1:
             p1 = Product.query.filter(Product.rate <= float(p_rate),Product.p_soft_delete == False).order_by(desc(Product.p_created_at)).all()
         for p in p1:
             c = Category.query.get(p.category_id)
